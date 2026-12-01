@@ -3,23 +3,27 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "start": "dt-app dev",
-    "build": "dt-app build",
-    "deploy": "dt-app deploy",
-    "typecheck": "tsc --noEmit"
+    "start": "dt-app dev --hmr",
+    "build": "dt-app build --optimize --enable-code-splitting",
+    "deploy": "dt-app deploy --optimize --enable-code-splitting",
+    "typecheck": "tsc -p ui"
   },
   "dependencies": {
     "@dynatrace-sdk/client-service-level-objectives": "^1.1.1",
     "@dynatrace-sdk/client-state": "^1.11.1",
+    "@dynatrace-sdk/navigation": "^2.3.2",
     "@dynatrace/strato-components": "^3.19.0",
-    "@dynatrace/strato-icons": "^1.0.0",
+    "@dynatrace/strato-icons": "^2.7.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@types/react": "^18.3.3",
-    "@types/react-dom": "^18.3.0",
-    "dt-app": "^0.119.0",
-    "typescript": "^5.4.5"
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "dt-app": "^1.21.0",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=20.19.0"
   }
 }

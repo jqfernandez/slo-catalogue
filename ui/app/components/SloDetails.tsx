@@ -4,7 +4,7 @@ import { Flex, Divider } from "@dynatrace/strato-components/layouts";
 import { Heading, Paragraph, Text, Code } from "@dynatrace/strato-components/typography";
 import { Chip, ProgressCircle } from "@dynatrace/strato-components/content";
 import { Button } from "@dynatrace/strato-components/buttons";
-import { FormField, NumberInput, TextArea } from "@dynatrace/strato-components/forms";
+import { FormField, Label, NumberInput, TextArea } from "@dynatrace/strato-components/forms";
 import { showToast } from "@dynatrace/strato-components/notifications";
 import { formatWindow, validateTargets, type CatalogueEntry } from "../catalogue/model";
 import { getNote, isConflict, isForbidden, saveNote, saveSloEdit, type SloNote } from "../catalogue/api";
@@ -115,7 +115,11 @@ export function SloDetails({ entry, onSaved, onClose }: Props) {
       </Heading>
 
       {entry.criteria.map((c, i) => (
-        <FormField key={i} label={`Target % — ${formatWindow(c)}${c.warning !== undefined ? ` (warning ${c.warning}%)` : ""}`}>
+        <FormField key={i}>
+          <Label>
+            Target % — {formatWindow(c)}
+            {c.warning !== undefined ? ` (warning ${c.warning}%)` : ""}
+          </Label>
           <NumberInput
             value={targets[i] ?? null}
             onChange={(v) => setTargets((prev) => prev.map((t, j) => (j === i ? v : t)))}
@@ -126,7 +130,8 @@ export function SloDetails({ entry, onSaved, onClose }: Props) {
         </FormField>
       ))}
 
-      <FormField label="Latency target (ms)">
+      <FormField>
+        <Label>Latency target (ms)</Label>
         <NumberInput value={latency} onChange={setLatency} min={1} step={1} placeholder="Not set" />
       </FormField>
 
@@ -184,7 +189,8 @@ function Notes({ sloId }: { sloId: string }) {
 
   return (
     <Flex flexDirection="column" gap={8}>
-      <FormField label="Notes (shared with everyone using this app)">
+      <FormField>
+        <Label>Notes (shared with everyone using this app)</Label>
         <TextArea value={draft} onChange={(v) => setDraft(v)} rows={6} resize="vertical" placeholder="Context, owners, runbook links…" />
       </FormField>
       {note.lastModifiedTime && (
