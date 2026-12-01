@@ -24,28 +24,38 @@ rather than overwriting it.
 
 ## Setup
 
-1. Scaffold an app shell (this creates `ui/index.html`, the build config and so on):
+Requires Node.js 20.19+ (`dt-app` officially supports Node 24).
+
+1. Set `environmentUrl` (and, if you like, `app.id`) in `app.config.json`.
+
+2. Install dependencies:
 
    ```bash
-   npx dt-app@latest create --environment-url https://<your-env>.apps.dynatrace.com
+   npm install
    ```
 
-2. Copy this folder's `ui/` over the generated one, merge `scopes` from `app.config.json`, and add
-   the dependencies from `package.json`:
-
-   ```bash
-   npm install @dynatrace-sdk/client-service-level-objectives @dynatrace-sdk/client-state @dynatrace/strato-components
-   ```
-
-3. Run locally, then deploy:
+3. Run locally against your environment (opens a browser to sign in):
 
    ```bash
    npm run start
    ```
 
+4. Typecheck, build, and deploy:
+
+   ```bash
+   npm run typecheck
+   ```
+
+   ```bash
+   npm run build
+   ```
+
    ```bash
    npm run deploy
    ```
+
+The build output goes to `dist/ui`. TypeScript settings live in `ui/tsconfig.json`, which is where
+`dt-app` expects them.
 
 Users also need the IAM permissions behind the scopes (`slo:slos:read`, and `slo:slos:write` to edit).
 
