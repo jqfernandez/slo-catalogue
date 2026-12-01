@@ -1,0 +1,16 @@
+{
+  "environmentUrl": "https://YOUR-ENVIRONMENT.apps.dynatrace.com/",
+  "app": {
+    "id": "my.slo.catalogue",
+    "name": "SLO Catalogue",
+    "version": "0.1.0",
+    "description": "Browse, filter and tune the SLO catalogue by app ID.",
+    "scopes": [
+      { "name": "slo:slos:read", "comment": "List and read service-level objectives" },
+      { "name": "slo:slos:write", "comment": "Edit SLO target percentage and latency target tag" },
+      { "name": "state:app-states:read", "comment": "Read shared SLO notes and saved app ID groups" },
+      { "name": "state:app-states:write", "comment": "Save shared SLO notes and app ID groups" },
+      { "name": "state:app-states:delete", "comment": "Clear SLO notes and delete app ID groups" }
+    ]
+  }
+}
