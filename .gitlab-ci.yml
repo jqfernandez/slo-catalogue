@@ -1,0 +1,99 @@
+# SLO Catalogue: build (minified) → test → deploy bundle to Artifactory.
+#
+# CI/CD variables to define in GitLab (Settings → CI/CD → Variables):
+#   ARTIFACTORY_URL         e.g. https://artifactory.example.com/artifactory
+#   ARTIFACTORY_REPO        target repository key (generic repo), e.g. dynatrace-apps-local
+#   ARTIFACTORY_TOKEN       access token with deploy rights (masked + protected)
+#   DT_ENVIRONMENT_URL      e.g. https://abc12345.apps.dynatrace.com (used to package the app)
+# Optional, only if your environment requires auth to package the app:
+#   DT_APP_OAUTH_CLIENT_ID / DT_APP_OAUTH_CLIENT_SECRET (masked + protected)
+
+stages:
+  - build
+  - test
+  - deploy
+
+default:
+  image: node:24-bookworm
+  cache:
+    key:
+      files: [package-lock.json]
+    paths: [.npm/]
+    policy: pull
+  before_script:
+    - npm ci --cache .npm --prefer-offline --no-audit --no-fund
+
+variables:
+  DT_APP_DISABLE_TELEMETRY: "true"
+  DT_APP_DEACTIVATE_SPINNER: "true"
+  APP_ARTIFACT_NAME: slo-catalogue
+
+build:
+  stage: build
+  cache:
+    key:
+      files: [package-lock.json]
+    paths: [.npm/]
+    policy: pull-push
+  script:
+    # --optimize = production build (minified, tree-shaken); also type-checks ui/.
+    - npx dt-app build --optimize --enable-code-splitting --non-interactive --no-color
+    - du -sh dist/ui
+  artifacts:
+    name: "$APP_ARTIFACT_NAME-$CI_COMMIT_SHORT_SHA-dist"
+    paths: [dist/]
+    expire_in: 1 week
+
+test:
+  stage: test
+  script:
+    - npm run typecheck
+    - npm run test:ci
+  artifacts:
+    when: always
+    reports:
+      junit: reports/junit.xml
+    expire_in: 1 week
+
+deploy:
+  stage: deploy
+  needs: [build, test]
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - |
+      set -euo pipefail
+      for v in ARTIFACTORY_URL ARTIFACTORY_REPO ARTIFACTORY_TOKEN DT_ENVIRONMENT_URL; do
+        [ -n "${!v:-}" ] || { echo "Missing CI/CD variable: $v"; exit 1; }
+      done
+
+      # Package the already-built, minified dist/ into the installable app bundle (out/*.zip).
+      npx dt-app deploy --dry-run --skip-build --non-interactive --no-color \
+        --environment-url "$DT_ENVIRONMENT_URL"
+      BUNDLE=$(ls out/*.zip | head -1)
+
+      # Tags publish as the tag name; default-branch builds as <app version>-<short sha>.
+      APP_VERSION=$(node -p "require('./app.config.json').app.version")
+      VERSION="${CI_COMMIT_TAG:-$APP_VERSION-$CI_COMMIT_SHORT_SHA}"
+      TARGET="${ARTIFACTORY_URL%/}/$ARTIFACTORY_REPO/$APP_ARTIFACT_NAME/$VERSION/$APP_ARTIFACT_NAME-$VERSION.zip"
+
+      SHA256=$(sha256sum "$BUNDLE" | cut -d' ' -f1)
+      SHA1=$(sha1sum "$BUNDLE" | cut -d' ' -f1)
+      MD5=$(md5sum "$BUNDLE" | cut -d' ' -f1)
+
+      echo "Uploading $BUNDLE → $TARGET"
+      curl --fail-with-body --silent --show-error \
+        -H "Authorization: Bearer $ARTIFACTORY_TOKEN" \
+        -H "X-Checksum-Sha256: $SHA256" \
+        -H "X-Checksum-Sha1: $SHA1" \
+        -H "X-Checksum-Md5: $MD5" \
+        -T "$BUNDLE" \
+        "$TARGET;vcs.revision=$CI_COMMIT_SHA;vcs.branch=${CI_COMMIT_REF_NAME};build.url=$CI_PIPELINE_URL"
+      echo
+      echo "Published $APP_ARTIFACT_NAME $VERSION"
+  artifacts:
+    paths: [out/]
+    expire_in: 1 week
+  environment:
+    name: artifactory

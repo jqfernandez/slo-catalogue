@@ -59,6 +59,35 @@ The build output goes to `dist/ui`. TypeScript settings live in `ui/tsconfig.jso
 
 Users also need the IAM permissions behind the scopes (`slo:slos:read`, and `slo:slos:write` to edit).
 
+## Tests
+
+```bash
+npm test
+```
+
+Unit tests (Vitest) cover tag parsing, window formatting, validation and app ID filtering.
+
+## GitLab CI/CD
+
+`.gitlab-ci.yml` runs three stages in a `node:24` container:
+
+1. **build**: `npm ci` and `dt-app build --optimize` (minified production build, type-checked); `dist/` is kept as a job artifact.
+2. **test**: typecheck and Vitest, with a JUnit report shown in the merge request.
+3. **deploy** (default branch and tags only): packages `dist/` into the installable app bundle
+   (`dt-app deploy --dry-run --skip-build`, which writes `out/*.zip`) and uploads it to Artifactory at
+   `<repo>/slo-catalogue/<version>/slo-catalogue-<version>.zip`. Tags publish as the tag name;
+   default-branch builds publish as `<app.config version>-<short sha>`.
+
+Set these under **Settings → CI/CD → Variables**:
+
+| Variable | Example | Notes |
+|---|---|---|
+| `ARTIFACTORY_URL` | `https://artifactory.example.com/artifactory` | base URL including `/artifactory` |
+| `ARTIFACTORY_REPO` | `dynatrace-apps-local` | a *generic* repository |
+| `ARTIFACTORY_TOKEN` | — | access token with deploy rights; masked + protected |
+| `DT_ENVIRONMENT_URL` | `https://abc12345.apps.dynatrace.com` | used to package the bundle |
+| `DT_APP_OAUTH_CLIENT_ID` / `DT_APP_OAUTH_CLIENT_SECRET` | — | only if packaging asks for auth |
+
 ## Files
 
 - `ui/app/catalogue/model.ts`: tag parsing, window formatting, validation
